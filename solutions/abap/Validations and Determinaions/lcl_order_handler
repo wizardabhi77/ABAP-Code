@@ -1,0 +1,70 @@
+CLASS lcl_order_handler DEFINITION.
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ty_order,
+             order_id TYPE string,
+             amount   TYPE i,
+             status   TYPE string,
+           END OF ty_order,
+           tt_orders TYPE STANDARD TABLE OF ty_order WITH EMPTY KEY.
+
+    METHODS create_order
+      IMPORTING iv_id     TYPE string
+                iv_amount TYPE i
+      EXPORTING ev_error  TYPE string.
+
+    METHODS approve_order
+      IMPORTING iv_id TYPE string.
+
+    METHODS print_orders.
+
+  PRIVATE SECTION.
+    DATA mt_orders TYPE tt_orders.
+ENDCLASS.
+
+CLASS lcl_order_handler IMPLEMENTATION.
+  METHOD create_order.
+    CLEAR ev_error.
+    " TODO 1 (Validation): If iv_amount <= 0, set ev_error = 'Amount must be > 0' and RETURN.
+    IF iv_amount <= 0.
+    ev_error = 'Amount must be > 0'.
+    RETURN.
+    ENDIF.
+
+    " TODO 2 (Determination): Append a row to mt_orders with order_id = iv_id, amount = iv_amount, status = 'NEW'.
+
+    APPEND VALUE #( order_id = iv_id amount = iv_amount status = 'NEW' ) TO mt_orders.
+  ENDMETHOD.
+
+  METHOD approve_order.
+    " TODO 3 (Action): Update status = 'APPROVED' for the row where order_id = iv_id.
+    " Hint: LOOP AT mt_orders ASSIGNING FIELD-SYMBOL(<ls_order>) WHERE order_id = iv_id.
+    "       (Using FIELD-SYMBOL lets you edit the row in place, like a JS object reference!)
+
+    LOOP AT mt_orders ASSIGNING FIELD-SYMBOL(<ls_orders>) WHERE order_id = iv_id.
+      <ls_orders>-status = 'APPROVED'.
+    ENDLOOP.
+      
+  ENDMETHOD.
+
+  METHOD print_orders.
+    " TODO 4: Loop over mt_orders and WRITE each order_id, amount, and status.
+
+    LOOP AT mt_orders INTO DATA(ls_orders).
+      WRITE: / |{ ls_orders-order_id } - { ls_orders-amount } - { ls_orders-status }|.
+    ENDLOOP.
+
+  ENDMETHOD.
+ENDCLASS.
+
+START-OF-SELECTION.
+  DATA(lo_app) = NEW lcl_order_handler( ).
+  DATA lv_err TYPE string.
+
+  lo_app->create_order( EXPORTING iv_id = 'ORD-1' iv_amount = 500  IMPORTING ev_error = lv_err ).
+  lo_app->create_order( EXPORTING iv_id = 'ORD-2' iv_amount = -100 IMPORTING ev_error = lv_err ).
+  IF lv_err IS NOT INITIAL.
+    WRITE: / |Validation blocked ORD-2: { lv_err }|.
+  ENDIF.
+
+  lo_app->approve_order( 'ORD-1' ).
+  lo_app->print_orders( ).
